@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>KotkowoPL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, sans-serif;
+    padding: 8px;
+    margin: 0;
+    background: #1b1b1b;
+    color: #fff;
+    text-align: center;
+    user-select: none;
+  }
+
+  h1 {
+    font-size: 22px;
+    margin: 5px 0;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .stat-box {
+    width: 48%;
+    max-width: 180px;
+    background: #333;
+    border-radius: 6px;
+    padding: 4px;
+    font-size: 12px;
+  }
+
+  .stat-label {
+    font-weight: bold;
+    margin-bottom: 2px;
+  }
+
+  .bar {
+    width: 100%;
+    height: 12px;
+    background: #555;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    background: limegreen;
+    transition: width 0.2s;
+  }
+
+  .coins-xp {
+    margin: 4px 0;
+    font-size: 14px;
+  }
+
+  .map-container {
+    margin: 6px auto;
+    width: 320px;
+    height: 320px;
+    background: #111;
+    border: 2px solid #555;
+    position: relative;
+    image-rendering: pixelated;
+  }
+
+  .tile {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cat {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  .controls {
+    margin-top: 6px;
+  }
+
+  .controls-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 2px 0;
+  }
+
+  .btn {
+    width: 60px;
+    height: 40px;
+    font-size: 18px;
+    border-radius: 6px;
+    border: none;
+    background: #444;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .btn:active {
+    background: #666;
+  }
+
+  .actions {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .action-btn {
+    width: 48%;
+    max-width: 180px;
+    height: 40px;
+    font-size: 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: #455a64;
+    color: #fff;
+  }
+
+  .action-btn:active {
+    background: #607d8b;
+  }
+
+  .cooldown {
+    opacity: 0.5;
+  }
+
+  .log {
+    margin-top: 6px;
+    font-size: 11px;
+    min-height: 32px;
+    max-width: 360px;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+    background: #111;
+    padding: 4px;
+    border-radius: 4px;
+  }
+
+  .mini-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .mini-window {
+    background: #222;
+    border-radius: 8px;
+    padding: 10px;
+    width: 90%;
+    max-width: 360px;
+    text-align: center;
+  }
+
+  .mini-title {
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+
+  .mini-area {
+    width: 100%;
+    height: 200px;
+    border: 2px solid #555;
+    border-radius: 6px;
+    background: #000;
+    position: relative;
+    overflow: hidden;
+    image-rendering: pixelated;
+  }
+
+  .mini-btn {
+    margin-top: 6px;
+    width: 100%;
+    height: 36px;
+    border-radius: 6px;
+    border: none;
+    background: #455a64;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .mini-btn:active {
+    background: #607d8b;
+  }
+
+  .mini-obj {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<h1>KotkowoPL</h1>
+
+<div class="coins-xp">
+  💰 Monety: <span id="coins">0</span> |
+  ⭐ XP: <span id="xp">0</span> |
+  🔼 Poziom: <span id="level">1</span>
+</div>
+
+<div class="stats">
+  <div class="stat-box">
+    <div class="stat-label">Najedzenie</div>
+    <div class="bar"><div class="bar-fill" id="bar-hunger"></div></div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Szczęście</div>
+    <div class="bar"><div class="bar-fill" id="bar-happy"></div></div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Energia</div>
+    <div class="bar"><div class="bar-fill" id="bar-energy"></div></div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Czystość</div>
+    <div class="bar"><div class="bar-fill" id="bar-clean"></div></div>
+  </div>
+</div>
+
+<div class="map-container" id="map">
+  <div class="cat" id="cat">🐱</div>
+</div>
+
+<div class="controls">
+  <div class="controls-row">
+    <button class="btn" onclick="moveCat(0,-1)">⬆</button>
+  </div>
+  <div class="controls-row">
+    <button class="btn" onclick="moveCat(-1,0)">⬅</button>
+    <button class="btn" onclick="moveCat(1,0)">➡</button>
+  </div>
+  <div class="controls-row">
+    <button class="btn" onclick="moveCat(0,1)">⬇</button>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="action-btn" onclick="feed()">Nakarm</button>
+  <button class="action-btn" id="btnWalk" onclick="walk()">Spacer</button>
+  <button class="action-btn" onclick="sleep()">Sen</button>
+  <button class="action-btn" onclick="openShop()">Sklep</button>
+  <button class="action-btn" onclick="openMini('fish')">Rybki</button>
+  <button class="action-btn" onclick="openMini('mouse')">Mysz</button>
+  <button class="action-btn" onclick="openMini('bird')">Ptak</button>
+  <button class="action-btn" onclick="openMini('yarn')">Kłębek</button>
+</div>
+
+<div class="log" id="log"></div>
+
+<div class="mini-overlay" id="miniOverlay">
+  <div class="mini-window">
+    <div class="mini-title" id="miniTitle"></div>
+    <div class="mini-area" id="miniArea"></div>
+    <button class="mini-btn" onclick="closeMini()">Zamknij</button>
+  </div>
+</div>
+
+<script>
+const TILE_SIZE = 32;
+const MAP_W = 10;
+const MAP_H = 10;
+
+let hunger = 100;
+let happy = 80;
+let energy = 80;
+let clean = 80;
+let coins = 0;
+let xp = 0;
+let level = 1;
+
+let catX = 4;
+let catY = 4;
+
+let walkCooldown = false;
+
+const mapEl = document.getElementById('map');
+const catEl = document.getElementById('cat');
+const logEl = document.getElementById('log');
+const btnWalk = document.getElementById('btnWalk');
+const miniOverlay = document.getElementById('miniOverlay');
+const miniTitle = document.getElementById('miniTitle');
+const miniArea = document.getElementById('miniArea');
+
+function log(msg) {
+  logEl.textContent = msg;
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function updateBars() {
+  const setBar = (id, val, c1, c2, c3) => {
+    const el = document.getElementById(id);
+    el.style.width = val + '%';
+    if (val > 60) el.style.background = c1;
+    else if (val > 30) el.style.background = c2;
+    else el.style.background = c3;
+  };
+  setBar('bar-hunger', hunger, 'limegreen', 'orange', 'red');
+  setBar('bar-happy', happy, 'deeppink', 'orange', 'red');
+  setBar('bar-energy', energy, 'yellow', 'orange', 'red');
+  setBar('bar-clean', clean, 'skyblue', 'orange', 'red');
+
+  document.getElementById('coins').textContent = coins;
+  document.getElementById('xp').textContent = xp;
+  document.getElementById('level').textContent = level;
+}
+
+function gainXP(amount) {
+  xp += amount;
+  const need = level * 50;
+  if (xp >= need) {
+    xp -= need;
+    level++;
+    log('Awans! Poziom ' + level);
+  }
+  updateBars();
+}
+
+function buildMap() {
+  const tiles = [];
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      let emoji = '🌿';
+
+      if (x === 1 && y === 1) emoji = '🏠';
+      if (x >= 6 && y >= 6) emoji = '🌊';
+      if (x >= 0 && x <= 2 && y >= 6 && y <= 8) emoji = '🌾';
+      if (x >= 7 && y >= 0 && y <= 2) emoji = '🌳';
+      if (x === 4 && y === 1) emoji = '🛁';
+      if (x >= 3 && x <= 5 && y >= 8) emoji = '🌼';
+
+      tiles.push({x,y,emoji});
+    }
+  }
+
+  tiles.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'tile';
+    div.style.left = (t.x * TILE_SIZE) + 'px';
+    div.style.top = (t.y * TILE_SIZE) + 'px';
+    div.textContent = t.emoji;
+    mapEl.appendChild(div);
+  });
+
+  updateCatPosition();
+}
+
+function updateCatPosition() {
+  catEl.style.left = (catX * TILE_SIZE) + 'px';
+  catEl.style.top = (catY * TILE_SIZE) + 'px';
+}
+
+function getTileType(x, y) {
+  if (x === 1 && y === 1) return 'house';
+  if (x >= 6 && y >= 6) return 'water';
+  if (x >= 0 && x <= 2 && y >= 6 && y <= 8) return 'field';
+  if (x >= 7 && y >= 0 && y <= 2) return 'tree';
+  if (x === 4 && y === 1) return 'bath';
+  if (x >= 3 && x <= 5 && y >= 8) return 'garden';
+  return 'grass';
+}
+
+function moveCat(dx, dy) {
+  const nx = clamp(catX + dx, 0, MAP_W - 1);
+  const ny = clamp(catY + dy, 0, MAP_H - 1);
+  catX = nx;
+  catY = ny;
+  updateCatPosition();
+  const t = getTileType(catX, catY);
+  if (t === 'house') log('Dom: karm, śpij, odpoczywaj.');
+  else if (t === 'water') log('Jezioro: zagraj w rybki.');
+  else if (t === 'field') log('Pole: zagraj w mysz.');
+  else if (t === 'tree') log('Drzewo: zagraj w ptaka.');
+  else if (t === 'bath') log('Łazienka: kąpiel poprawia czystość.');
+  else if (t === 'garden') log('Ogród: zabawa kłębkiem.');
+  else log('Spacerujesz po okolicy.');
+}
+
+function feed() {
+  if (hunger >= 95) {
+    log('Kotek jest prawie pełny.');
+    return;
+  }
+  hunger = clamp(hunger + 20, 0, 100);
+  happy = clamp(happy + 5, 0, 100);
+  gainXP(5);
+  log('Nakarmiłeś kotka.');
+}
+
+function walk() {
+  if (walkCooldown) {
+    log('Spacer ma cooldown.');
+    return;
+  }
+  if (energy < 10) {
+    log('Kotek jest zbyt zmęczony.');
+    return;
+  }
+  happy = clamp(happy + 10, 0, 100);
+  energy = clamp(energy - 10, 0, 100);
+  gainXP(5);
+  log('Byłeś z kotkiem na spacerze.');
+  walkCooldown = true;
+  btnWalk.classList.add('cooldown');
+  setTimeout(() => {
+    walkCooldown = false;
+    btnWalk.classList.remove('cooldown');
+  }, 20000);
+}
+
+function sleep() {
+  if (getTileType(catX, catY) !== 'house') {
+    log('Kotek śpi tylko w domu.');
+    return;
+  }
+  energy = clamp(energy + 30, 0, 100);
+  hunger = clamp(hunger - 10, 0, 100);
+  happy = clamp(happy + 5, 0, 100);
+  gainXP(5);
+  log('Kotek pospał i odzyskał energię.');
+}
+
+function openShop() {
+  if (coins < 10) {
+    log('Za mało monet (10) na jedzenie.');
+    return;
+  }
+  coins -= 10;
+  hunger = clamp(hunger + 30, 0, 100);
+  happy = clamp(happy + 10, 0, 100);
+  gainXP(5);
+  log('Kupiłeś jedzenie w sklepie.');
+}
+
+function openMini(type) {
+  const tile = getTileType(catX, catY);
+  if (type === 'fish' && tile !== 'water') {
+    log('Rybki tylko przy jeziorze.');
+    return;
+  }
+  if (type === 'mouse' && tile !== 'field') {
+    log('Mysz tylko na polu.');
+    return;
+  }
+  if (type === 'bird' && tile !== 'tree') {
+    log('Ptak tylko przy drzewie.');
+    return;
+  }
+  if (type === 'yarn' && tile !== 'garden') {
+    log('Kłębek tylko w ogrodzie.');
+    return;
+  }
+
+  miniOverlay.style.display = 'flex';
+  miniArea.innerHTML = '';
+
+  if (type === 'fish') {
+    miniTitle.textContent = 'Minigra: Rybki';
+    startFishGame();
+  } else if (type === 'mouse') {
+    miniTitle.textContent = 'Minigra: Mysz';
+    startMouseGame();
+  } else if (type === 'bird') {
+    miniTitle.textContent = 'Minigra: Ptak';
+    startBirdGame();
+  } else if (type === 'yarn') {
+    miniTitle.textContent = 'Minigra: Kłębek';
+    startYarnGame();
+  }
+}
+
+function closeMini() {
+  miniOverlay.style.display = 'none';
+  miniArea.innerHTML = '';
+}
+
+function startFishGame() {
+  miniArea.style.background = '#001f3f';
+  const fish = document.createElement('div');
+  fish.className = 'mini-obj';
+  fish.textContent = '🐟';
+  miniArea.appendChild(fish);
+
+  function randomPos() {
+    const w = miniArea.clientWidth - 32;
+    const h = miniArea.clientHeight - 32;
+    fish.style.left = Math.random() * w + 'px';
+    fish.style.top = Math.random() * h + 'px';
+  }
+
+  fish.onclick = () => {
+    hunger = clamp(hunger + 10, 0, 100);
+    energy = clamp(energy + 5, 0, 100);
+    happy = clamp(happy + 3, 0, 100);
+    coins += 5;
+    gainXP(8);
+    log('Złapałeś rybkę!');
+    randomPos();
+    updateBars();
+  };
+
+  randomPos();
+}
+
+function startMouseGame() {
+  miniArea.style.background = '#3e2723';
+  const mouse = document.createElement('div');
+  mouse.className = 'mini-obj';
+  mouse.textContent = '🐭';
+  miniArea.appendChild(mouse);
+
+  function randomPos() {
+    const w = miniArea.clientWidth - 32;
+    const h = miniArea.clientHeight - 32;
+    mouse.style.left = Math.random() * w + 'px';
+    mouse.style.top = Math.random() * h + 'px';
+  }
+
+  mouse.onclick = () => {
+    happy = clamp(happy + 8, 0, 100);
+    energy = clamp(energy - 3, 0, 100);
+    coins += 4;
+    gainXP(10);
+    log('Złapałeś mysz!');
+    randomPos();
+    updateBars();
+  };
+
+  randomPos();
+}
+
+function startBirdGame() {
+  miniArea.style.background = '#004d40';
+  const bird = document.createElement('div');
+  bird.className = 'mini-obj';
+  bird.textContent = '🐦';
+  miniArea.appendChild(bird);
+
+  let x = 0;
+  let y = 20;
+  let dir = 1;
+
+  function moveBird() {
+    const w = miniArea.clientWidth - 32;
+    x += dir * 4;
+    if (x < 0) { x = 0; dir = 1; }
+    if (x > w) { x = w; dir = -1; }
+    bird.style.left = x + 'px';
+    bird.style.top = y + 'px';
+    bird._timer = requestAnimationFrame(moveBird);
+  }
+
+  bird.onclick = () => {
+    happy = clamp(happy + 10, 0, 100);
+    energy = clamp(energy - 5, 0, 100);
+    coins += 6;
+    gainXP(12);
+    log('Złapałeś ptaka!');
+    updateBars();
+  };
+
+  moveBird();
+}
+
+function startYarnGame() {
+  miniArea.style.background = '#1a237e';
+  const yarn = document.createElement('div');
+  yarn.className = 'mini-obj';
+  yarn.textContent = '🧶';
+  miniArea.appendChild(yarn);
+
+  let vx = 3;
+  let vy = 2;
+  let x = 50;
+  let y = 50;
+
+  function moveYarn() {
+    const w = miniArea.clientWidth - 32;
+    const h = miniArea.clientHeight - 32;
+    x += vx;
+    y += vy;
+    if (x < 0 || x > w) vx *= -1;
+    if (y < 0 || y > h) vy *= -1;
+    yarn.style.left = x + 'px';
+    yarn.style.top = y + 'px';
+    yarn._timer = requestAnimationFrame(moveYarn);
+  }
+
+  yarn.onclick = () => {
+    happy = clamp(happy + 6, 0, 100);
+    energy = clamp(energy - 2, 0, 100);
+    coins += 2;
+    gainXP(6);
+    log('Kotek bawi się kłębkiem!');
+    updateBars();
+  };
+
+  moveYarn();
+}
+
+setInterval(() => {
+  hunger = clamp(hunger - 5, 0, 100);
+  happy = clamp(happy - 3, 0, 100);
+  energy = clamp(energy - 4, 0, 100);
+  clean = clamp(clean - 2, 0, 100);
+  updateBars();
+}, 10000);
+
+document.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowup' || k === 'w') moveCat(0,-1);
+  if (k === 'arrowdown' || k === 's') moveCat(0,1);
+  if (k === 'arrowleft' || k === 'a') moveCat(-1,0);
+  if (k === 'arrowright' || k === 'd') moveCat(1,0);
+});
+
+buildMap();
+updateBars();
+log('Ruszaj kotkiem strzałkami/WASD albo przyciskami.');
+</script>
+
+</body>
+</html>
